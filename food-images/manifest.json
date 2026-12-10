@@ -1,0 +1,274 @@
+{
+  "M01": {
+    "name": {
+      "en": "Potato curry",
+      "gu": "બટાકાનું શાક"
+    },
+    "file": "M01.webp",
+    "type": "generated-food-image"
+  },
+  "M02": {
+    "name": {
+      "en": "Okra sabzi",
+      "gu": "ભીંડાનું શાક"
+    },
+    "file": "M02.webp",
+    "type": "generated-food-image"
+  },
+  "M03": {
+    "name": {
+      "en": "Stuffed okra",
+      "gu": "ભરેલા ભીંડા"
+    },
+    "file": "M03.webp",
+    "type": "generated-food-image"
+  },
+  "M04": {
+    "name": {
+      "en": "Bottle gourd curry",
+      "gu": "દૂધીનું શાક"
+    },
+    "file": "M04.webp",
+    "type": "generated-food-image"
+  },
+  "M05": {
+    "name": {
+      "en": "Bottle gourd with chana dal",
+      "gu": "દૂધી ચણાની દાળ"
+    },
+    "file": "M05.webp",
+    "type": "generated-food-image"
+  },
+  "M06": {
+    "name": {
+      "en": "Cabbage sabzi",
+      "gu": "કોબીનું શાક"
+    },
+    "file": "M06.webp",
+    "type": "generated-food-image"
+  },
+  "M07": {
+    "name": {
+      "en": "Cabbage and peas sabzi",
+      "gu": "કોબી વટાણાનું શાક"
+    },
+    "file": "M07.webp",
+    "type": "generated-food-image"
+  },
+  "M08": {
+    "name": {
+      "en": "Peas and potato curry",
+      "gu": "વટાણા બટાકાનું શાક"
+    },
+    "file": "M08.webp",
+    "type": "generated-food-image"
+  },
+  "M09": {
+    "name": {
+      "en": "Mixed vegetable curry",
+      "gu": "મિક્સ વેજ શાક"
+    },
+    "file": "M09.webp",
+    "type": "generated-food-image"
+  },
+  "M10": {
+    "name": {
+      "en": "Onion and potato curry",
+      "gu": "ડુંગળી બટાકાનું શાક"
+    },
+    "file": "M10.webp",
+    "type": "illustration"
+  },
+  "M11": {
+    "name": {
+      "en": "Green gram curry",
+      "gu": "મગનું શાક"
+    },
+    "file": "M11.webp",
+    "type": "illustration"
+  },
+  "M12": {
+    "name": {
+      "en": "Black chickpea curry",
+      "gu": "કાળા ચણાનું શાક"
+    },
+    "file": "M12.webp",
+    "type": "illustration"
+  },
+  "M13": {
+    "name": {
+      "en": "Field bean curry",
+      "gu": "વાલનું શાક"
+    },
+    "file": "M13.webp",
+    "type": "illustration"
+  },
+  "M14": {
+    "name": {
+      "en": "Wheat roti",
+      "gu": "ઘઉંની રોટલી"
+    },
+    "file": "M14.webp",
+    "type": "illustration"
+  },
+  "M15": {
+    "name": {
+      "en": "Bhakhri",
+      "gu": "ભાખરી"
+    },
+    "file": "M15.webp",
+    "type": "illustration"
+  },
+  "M16": {
+    "name": {
+      "en": "Puri",
+      "gu": "પૂરી"
+    },
+    "file": "M16.webp",
+    "type": "illustration"
+  },
+  "M17": {
+    "name": {
+      "en": "Masala puri",
+      "gu": "મસાલા પૂરી"
+    },
+    "file": "M17.webp",
+    "type": "illustration"
+  },
+  "M18": {
+    "name": {
+      "en": "Masala paratha",
+      "gu": "મસાલા પરાઠા"
+    },
+    "file": "M18.webp",
+    "type": "illustration"
+  },
+  "M19": {
+    "name": {
+      "en": "Plain rice",
+      "gu": "સાદો ભાત"
+    },
+    "file": "M19.webp",
+    "type": "illustration"
+  },
+  "M20": {
+    "name": {
+      "en": "Tempered rice",
+      "gu": "વઘારેલો ભાત"
+    },
+    "file": "M20.webp",
+    "type": "illustration"
+  },
+  "M21": {
+    "name": {
+      "en": "Vegetable pulao",
+      "gu": "વેજ પુલાવ"
+    },
+    "file": "M21.webp",
+    "type": "generated-food-image"
+  },
+  "M22": {
+    "name": {
+      "en": "Moong dal khichdi",
+      "gu": "મગની ખીચડી"
+    },
+    "file": "M22.webp",
+    "type": "generated-food-image"
+  },
+  "M23": {
+    "name": {
+      "en": "Tempered khichdi",
+      "gu": "વઘારેલી ખીચડી"
+    },
+    "file": "M23.webp",
+    "type": "illustration"
+  },
+  "M24": {
+    "name": {
+      "en": "Dal dhokli",
+      "gu": "દાળ ઢોકળી"
+    },
+    "file": "M24.webp",
+    "type": "generated-food-image"
+  },
+  "M25": {
+    "name": {
+      "en": "Bhel",
+      "gu": "ભેળ"
+    },
+    "file": "M25.webp",
+    "type": "generated-food-image"
+  },
+  "M26": {
+    "name": {
+      "en": "Pav bhaji",
+      "gu": "પાવભાજી"
+    },
+    "file": "M26.webp",
+    "type": "generated-food-image"
+  },
+  "M27": {
+    "name": {
+      "en": "Pani puri",
+      "gu": "પાણીપૂરી"
+    },
+    "file": "M27.webp",
+    "type": "generated-food-image"
+  },
+  "M28": {
+    "name": {
+      "en": "Aloo paratha",
+      "gu": "આલુ પરાઠા"
+    },
+    "file": "M28.webp",
+    "type": "generated-food-image"
+  },
+  "M29": {
+    "name": {
+      "en": "Shahi paneer",
+      "gu": "શાહી પનીર"
+    },
+    "file": "M29.webp",
+    "type": "generated-food-image"
+  },
+  "M30": {
+    "name": {
+      "en": "Vegetable sandwich",
+      "gu": "વેજ સેન્ડવિચ"
+    },
+    "file": "M30.webp",
+    "type": "generated-food-image"
+  },
+  "M31": {
+    "name": {
+      "en": "Chole bhature",
+      "gu": "છોલે ભટુરે"
+    },
+    "file": "M31.webp",
+    "type": "generated-food-image"
+  },
+  "M32": {
+    "name": {
+      "en": "Chana masala",
+      "gu": "ચણા મસાલા"
+    },
+    "file": "M32.webp",
+    "type": "generated-food-image"
+  },
+  "M33": {
+    "name": {
+      "en": "Dal bati",
+      "gu": "દાલ બાટી"
+    },
+    "file": "M33.webp",
+    "type": "illustration"
+  },
+  "M34": {
+    "name": {
+      "en": "Mixed pulses curry",
+      "gu": "મિક્સ કઠોળનું શાક"
+    },
+    "file": "M34.webp",
+    "type": "illustration"
+  }
+}
