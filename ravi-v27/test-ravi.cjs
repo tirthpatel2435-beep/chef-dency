@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const R=require(process.argv[2]+'/ravi.js');
+let saved=null,calls=0;
+global.CHEF_CLOUD_CONFIG={url:'https://hztpkqiqndssxhvepuvj.supabase.co',publishable:'sb_publishable_test'};
+global.Cloud={makeSecret:()=> 'b'.repeat(64),exchange:async()=>{},derive:async()=>({token:'a'.repeat(64)})};
+global.Vault={loadAiCredential:async()=>saved,saveAiCredential:async v=>{saved=v}};
+global.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:'OK'}}]})});
+(async()=>{
+ assert.match(R.prompt(),/affectionate boyfriend-inspired/);
+ global.TirthCompanion={style:()=> 'practical'};
+ assert.match(R.prompt(),/non-romantic tone/);
+ assert.doesNotMatch(R.prompt(),/affectionate boyfriend-inspired/);
+ await assert.rejects(R.generateImage('a flower'));
+ await R.connect('nvapi-'+ 'x'.repeat(32),true);
+ const mock=async(url,o)=>{calls++;assert.equal(url,CHEF_CLOUD_CONFIG.url+'/functions/v1/ravi-image');assert.equal(JSON.parse(o.body).prompt,'a flower');return{ok:true,json:async()=>({b64_image:'/9j/AA=='})}};
+ const id=await R.generateImage('a flower',mock);assert.match(R.imageData(id),/^data:image\/jpeg;base64,/);
+ await assert.rejects(R.generateImage('nvapi-'+ 'x'.repeat(32),mock));assert.equal(calls,1);
+ await R.generateImage('a flower',mock);await R.generateImage('a flower',mock);await assert.rejects(R.generateImage('a flower',mock));assert.equal(calls,3);R.clearImages();assert.equal(R.imageData(id),'');
+ console.log('PASS: RAVI affectionate/practical prompt, authorized image requests, credential filtering, preview and 3-image session cap (mocked).');
+})().catch(e=>{console.error(e);process.exit(1)});
