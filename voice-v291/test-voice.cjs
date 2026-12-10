@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=process.argv[2],app=fs.readFileSync(path.join(root,'web/app.js'),'utf8');
+const i=app.indexOf('function stopVoice(){'),j=app.indexOf("window.addEventListener('pagehide',stopVoice)",i);assert.ok(i>=0&&j>i);
+let native=0,browser=0;
+const ctx={window:{ChefNative:{stopSpeech:()=>native++},speechSynthesis:{cancel:()=>browser++}}};vm.createContext(ctx);vm.runInContext(app.slice(i,j),ctx);
+assert.equal(vm.runInContext('stopVoice()',ctx),true);assert.equal(native,1);assert.equal(browser,1);
+delete ctx.window.ChefNative;assert.equal(vm.runInContext('stopVoice()',ctx),true);assert.equal(browser,2);
+delete ctx.window.speechSynthesis;assert.equal(vm.runInContext('stopVoice()',ctx),false);
+assert.ok(app.includes("btn(tr('Stop voice','અવાજ બંધ કરો'),'stop-voice','secondary')"));assert.ok(app.includes("if(cmd==='stop-voice'){stopVoice();return}"));
+const java=fs.readFileSync(path.join(root,'android/app/src/main/java/com/chefdency/app/MainActivity.java'),'utf8');assert.ok(java.includes('@JavascriptInterface public void stopSpeech(){runOnUiThread(()->{if(tts!=null)tts.stop();});}'));
+console.log('PASS: recipe voice stop control, browser cancellation and native stop bridge (mock calls; actual device playback not tested).');
