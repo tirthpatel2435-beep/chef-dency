@@ -4,6 +4,7 @@ root=pathlib.Path(sys.argv[1]);web=root/'web';here=pathlib.Path(__file__).resolv
 def rep(s,a,b):
     if a not in s:raise RuntimeError('Missing simple-mode anchor: '+a[:110])
     return s.replace(a,b,1)
+p=web/'style.css';p.write_text(p.read_text()+"\n.ravi-modes{display:flex;gap:8px;padding:8px 0;flex:none}.ravi-modes button{flex:1;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}.ravi-modes button small{font-size:11px}.ravi-modes button[aria-pressed=true]{background:#145b46;color:#fff;border-color:#b89a60}.ravi-modes button[aria-pressed=true] small{color:#e4d3a5}\n")
 p=web/'vault.js';s=p.read_text()
 s=rep(s,'return {load,save,setPIN,hasPIN,checkPIN,removePIN}',"""async function saveAiCredential(value){await open();await put('ravi-credential',value?await seal(value):null)}
 async function loadAiCredential(){await open();const o=await get('ravi-credential');return o?unseal(o):null}
