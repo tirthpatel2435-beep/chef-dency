@@ -1,4 +1,5 @@
 name: Chef Dency V2.9.1 voice stop
+# RAVI tools backend duplicate reader fixed; retain required live checks.
 on:
   push:
     branches: [main]
