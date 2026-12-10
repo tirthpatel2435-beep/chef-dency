@@ -23,8 +23,8 @@ def replace(s,a,b):
     if a not in s:raise RuntimeError('Missing integration anchor: '+a[:120])
     return s.replace(a,b,1)
 p=web/'app.js';s=p.read_text()
-helper="""const FOOD_ASSETS = new Set(["M01","M02","M03","M04","M05","M06","M07","M08","M09","M10","M11","M12","M13","M14","M15","M16","M17","M18","M19","M20","M21","M22","M23","M24","M25","M26","M27","M28","M29","M30","M31","M32","M33","M34"]);
-const FOOD_ILLUSTRATIONS = new Set(['M10','M11','M12','M13','M14','M15','M16','M17','M18','M19','M20','M23','M33','M34']);
+helper="""const FOOD_ASSETS = new Set(__FOOD_IDS__);
+const FOOD_ILLUSTRATIONS = new Set(__ILLUSTRATION_IDS__);
 function foodImage(r,detail=false){
  if(!r||!FOOD_ASSETS.has(r.id))return detail?'<span style="font-size:45px">'+symbol(r)+'</span>':'<span class="symbol" aria-hidden="true">'+symbol(r)+'</span>';
  const alt=E(r.name[S.lang]||r.name.en),label=FOOD_ILLUSTRATIONS.has(r.id)?tr('Food illustration','વાનગીનું ચિત્ર'):tr('AI food image','AI વાનગી છબી');
@@ -32,7 +32,7 @@ function foodImage(r,detail=false){
 }
 """
 # Build deterministic identifier and type lists from verified manifest.
-helper=helper
+helper=helper.replace('__FOOD_IDS__',json.dumps(sorted(expected))).replace('__ILLUSTRATION_IDS__',json.dumps(sorted(k for k,v in manifest.items() if v['type']=='illustration')))
 s=replace(s,'function dish(id){',helper+'function dish(id){')
 s=replace(s,'<span class="symbol" aria-hidden="true">'+chr(36)+'{symbol(r)}</span><div><strong>',chr(36)+'{foodImage(r)}<div><strong>')
 s=replace(s,'<span style="font-size:45px">'+chr(36)+'{symbol(r)}</span><h1>',chr(36)+'{foodImage(r,true)}<h1>')
