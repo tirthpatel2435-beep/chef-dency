@@ -22,7 +22,7 @@ async function generateImage(q,fetcher=fetch){
  const r=await fetcher(auth.url+'/functions/v1/ravi-image',{method:'POST',redirect:'error',signal:AbortSignal.timeout(95000),headers:{'Content-Type':'application/json',apikey:auth.publishable,'x-chef-key':auth.token},body:JSON.stringify({key:credential.key,prompt:promptText})});
  if(!r.ok)throw Error(({401:'Image key not authorized',402:'Free image access unavailable',403:'Image request not permitted',429:'Free image quota reached'})[r.status]||'Image prototype unavailable');
  const d=await r.json(),b=d?.b64_image;
- if(typeof b!=='string'||b.length>2500000||!/^\\\\/9j\\\\/[A-Za-z0-9+/]+={0,2}$/.test(b))throw Error('No supported image returned');
+ if(typeof b!=='string'||b.length>2500000||!/^\\/9j\\/[A-Za-z0-9+/]+={0,2}$/.test(b))throw Error('No supported image returned');
  const id='image-'+Date.now()+'-'+imageAttempts;
  imageCache.set(id,'data:image/jpeg;base64,'+b);
  if(imageCache.size>3)imageCache.delete(imageCache.keys().next().value);
@@ -38,9 +38,9 @@ s=rep(s,"let [cmd,x,y,z]=a.split(':');","""let [cmd,x,y,z]=a.split(':');
  if(cmd==='ravi-image'){if(tirthBusy)return;S.simpleMode='online';screen='chat';chatInput='/image ';render();$('question')?.focus();return}
 """)
 s=rep(s,"const online=S.simpleMode==='online';tirthBusy=true;","""const online=S.simpleMode==='online';
- if(/^\\\\/image(?:\\\\s|$)/i.test(q)){
+ if(/^\\/image(?:\\s|$)/i.test(q)){
   if(!online){message(tr('Switch to RAVI Online to create images.','છબી બનાવવા RAVI ઑનલાઇન પસંદ કરો.'));return}
-  const description=q.replace(/^\\\\/image\\\\s*/i,'').trim();
+  const description=q.replace(/^\\/image\\s*/i,'').trim();
   if(!description){message(tr('Describe the image after /image.','/image પછી છબીનું વર્ણન લખો.'));return}
   tirthBusy=true;pendingQuestion=q;chatInput='';render();let r;
   try{const imageId=await Ravi.generateImage(description);r={text:tr('Here is your AI-generated image, Dency!','Dency, આ રહી તારી AI છબી!'),assistant:'RAVI',engine:'NVIDIA image prototype',category:'image',imageId}}
@@ -54,7 +54,7 @@ s=rep(s,"</button></form><p class=\"tirth-disclaimer\">","</button></form>'+(onl
 s=rep(s,"S.chat=[];context=null","S.chat=[];context=null;Ravi.clearImages()")
 s=s.replace('V2.6 ·','V2.7 ·').replace('Chef Dency V2.6','Chef Dency V2.7').replace("url.searchParams.set('v','26')","url.searchParams.set('v','27')")
 p.write_text(s)
-p=web/'style.css';p.write_text(p.read_text()+'\\n.ravi-generated{display:block;width:min(100%,480px);height:auto;aspect-ratio:1;object-fit:contain;border:1px solid var(--line);border-radius:16px;margin:10px 0}.ravi-image-tools{display:flex;align-items:center;gap:8px;padding:6px 2px 0}.ravi-image-tools button{font-size:11px;padding:6px 10px}.ravi-image-tools small{font-size:10px}\\n')
+p=web/'style.css';p.write_text(p.read_text()+'\n.ravi-generated{display:block;width:min(100%,480px);height:auto;aspect-ratio:1;object-fit:contain;border:1px solid var(--line);border-radius:16px;margin:10px 0}.ravi-image-tools{display:flex;align-items:center;gap:8px;padding:6px 2px 0}.ravi-image-tools button{font-size:11px;padding:6px 10px}.ravi-image-tools small{font-size:10px}\n')
 p=web/'index.html';s=p.read_text().replace('?v=26','?v=27').replace('content="2.6"','content="2.7"');p.write_text(s)
 p=web/'sw.js';s=p.read_text().replace('?v=26','?v=27').replace('chef-dency-v26-settings-20261210','chef-dency-v27-ravi-20261210');p.write_text(s)
 p=root/'android/app/build.gradle';s=p.read_text();s=rep(s,"versionCode 9; versionName '2.6-dev'","versionCode 10; versionName '2.7-dev'");p.write_text(s)
