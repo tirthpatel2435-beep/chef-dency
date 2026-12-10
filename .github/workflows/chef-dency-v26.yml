@@ -1,0 +1,141 @@
+name: Chef Dency V2.6 settings repair
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/chef-dency-v26.yml','settings-v26/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-dency-v26-settings
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+      - name: Preserve validated V1.1 corpus and all existing app features
+        run: |
+          unzip -q Chef_Dency_Source.zip -d source
+          cp deployment/cloud-config.js source/web/cloud-config.js
+          python3 deployment/prepare-tirth.py source
+          test -f published/data/tirth/manifest.json
+          cp -r published/data/tirth source/web/data/tirth
+          python3 hybrid/prepare-hybrid.py source
+          python3 deployment/prepare-food-images.py source Chef_Dency_34_Dish_Images.zip
+          python3 companion/prepare-companion.py source
+          python3 premium/prepare-premium.py source
+          python3 nvidia/prepare-nvidia.py source
+          python3 simple/prepare-simple.py source
+          python3 settings-v26/prepare-settings.py source
+      - name: Vendor pinned offline runtime
+        run: |
+          mkdir -p /tmp/hybrid-vendor source/web/vendor/wllama source/web/vendor/hash-wasm
+          cd /tmp/hybrid-vendor
+          npm pack @wllama/wllama@3.7.0 --ignore-scripts --silent
+          npm pack hash-wasm@4.12.0 --ignore-scripts --silent
+          tar -xzf wllama-wllama-3.7.0.tgz
+          cp -r package/esm "$GITHUB_WORKSPACE/source/web/vendor/wllama/"
+          cp package/LICENSE* "$GITHUB_WORKSPACE/source/web/vendor/wllama/" || true
+          rm -rf package
+          tar -xzf hash-wasm-4.12.0.tgz
+          cp package/dist/index.esm.js "$GITHUB_WORKSPACE/source/web/vendor/hash-wasm/"
+          cp package/LICENSE* "$GITHUB_WORKSPACE/source/web/vendor/hash-wasm/" || true
+          test -f "$GITHUB_WORKSPACE/source/web/vendor/wllama/esm/index.js"
+          test -f "$GITHUB_WORKSPACE/source/web/vendor/wllama/esm/wasm/wllama.wasm"
+      - name: Test router, existing menu and one-million-record corpus
+        run: |
+          node hybrid/test-hybrid.cjs
+          node nvidia/test-nvidia.cjs
+          node simple/test-simple.cjs
+          node settings-v26/test-settings.cjs
+          node companion/test-companion.cjs
+          node -e "const C=require('./companion/tirth-companion.js'); if(!C.answer('Hy','gu')?.text.includes('Dency')) process.exit(1); console.log('Hy greeting passed')"
+          node deployment/test-tirth.cjs source/web
+          cd source
+          python3 scripts/validate.py
+          node scripts/test-core.cjs
+          for f in web/*.js web/*.mjs; do node --check "$f"; done
+      - name: Verify live relay rejects missing authentication
+        run: |
+          URL=https://hztpkqiqndssxhvepuvj.supabase.co/functions/v1/tirth-nvidia
+          ORIGIN=https://tirthpatel2435-beep.github.io
+          test "$(curl -sS -o /tmp/relay-denied.json -w '%{http_code}' -X POST -H "Origin: $ORIGIN" -H 'Content-Type: application/json' -d '{}' "$URL")" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $ORIGIN" "$URL")" = 204
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://untrusted.example' -d '{}' "$URL")" = 403
+          echo 'PASS: relay CORS and missing-auth rejection'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile and verify Android APK
+        run: |
+          cd source/android
+          gradle --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Chef_Dency_V2.6-dev.apk
+          cd ../..
+          test "$(stat -c%s Chef_Dency_V2.6-dev.apk)" -lt 100000000
+          sha256sum Chef_Dency_V2.6-dev.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chef-Dency-V2.6-Settings-Android
+          path: |
+            Chef_Dency_V2.6-dev.apk
+            SHA256SUMS.txt
+          retention-days: 7
+      - name: Stage website
+        run: |
+          cp -r source/web site
+          rm -f site/data/chef_dency.sqlite site/data/chef_dency.sqlite.gz
+          touch site/.nojekyll
+          test "$(du -sb site | cut -f1)" -lt 900000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chef-Dency-V2.6-Settings-website
+          path: site/
+          include-hidden-files: true
+          retention-days: 7
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Chef-Dency-V2.6-Settings-website
+          path: /tmp/hybrid-site
+      - name: Update prepared website branch
+        run: |
+          test -f /tmp/hybrid-site/tirth-hybrid.js
+          test "$(find /tmp/hybrid-site/food-images -name '*.webp' | wc -l)" -eq 34
+          test -f /tmp/hybrid-site/vendor/wllama/esm/wasm/wllama.wasm
+          test -f /tmp/hybrid-site/data/tirth/manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin gh-pages
+          git switch -c gh-pages --track origin/gh-pages
+          git rm -r --ignore-unmatch .
+          cp -a /tmp/hybrid-site/. .
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'Stage Chef Dency V2.6 settings repair with 34 approved dish images'
+            git push origin HEAD:gh-pages
+          fi
