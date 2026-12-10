@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "records": 1000000,
+  "shards": 1024,
+  "kind": "unique English entity-description Q&A",
+  "source": "https://huggingface.co/datasets/dhruv-anand-aintech/en_wikidata_5M_entities/resolve/main/en_wikidata_5M_entities.jsonl.gz",
+  "license": "CC0-1.0 (Wikidata structured metadata)",
+  "limitations": "Short source descriptions, not independently fact checked or translated. Snapshot, not live news. One exact unique normalized title per record."
+}
