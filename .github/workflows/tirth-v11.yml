@@ -1,0 +1,128 @@
+name: TIRTH V1.1 general assistant
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tirth-v11.yml','deployment/tirth-general.js','deployment/build-tirth-pack.py','deployment/prepare-tirth.py','deployment/test-tirth.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tirth-v11
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Integrate general assistant
+        run: |
+          unzip -q Chef_Dency_Source.zip -d source
+          cp deployment/cloud-config.js source/web/cloud-config.js
+          python3 deployment/prepare-tirth.py source
+          cd source
+          python3 scripts/validate.py
+          node scripts/test-core.cjs
+          for f in web/*.js; do node --check "$f"; done
+      - name: Import one million unique sourced Q&A
+        id: corpus
+        run: |
+          if timeout 900 python3 deployment/build-tirth-pack.py source/web/data/tirth 1000000; then
+            echo "pack=full" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf source/web/data/tirth source/web/data/.tirth-build
+            echo "pack=starter" >> "$GITHUB_OUTPUT"
+            echo "::warning::Full corpus import failed. This is a starter build, not a million-record build."
+          fi
+      - name: Verify general chat and corpus integrity
+        run: node deployment/test-tirth.cjs source/web
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify updated APK
+        run: |
+          cd source/android
+          gradle --no-daemon assembleDebug
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Chef_Dency_V1.1-dev.apk
+          cd ../..
+          sha256sum Chef_Dency_V1.1-dev.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chef-Dency-V1.1-${{ steps.corpus.outputs.pack }}-Android
+          path: |
+            Chef_Dency_V1.1-dev.apk
+            SHA256SUMS.txt
+          retention-days: 7
+      - name: Stage website
+        run: |
+          cp -r source/web site
+          rm -f site/data/chef_dency.sqlite site/data/chef_dency.sqlite.gz
+          touch site/.nojekyll
+          du -sh site Chef_Dency_V1.1-dev.apk
+          test "$(du -sb site | cut -f1)" -lt 900000000
+          echo "Corpus: ${{ steps.corpus.outputs.pack }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chef-Dency-V1.1-${{ steps.corpus.outputs.pack }}-website
+          path: site/
+          include-hidden-files: true
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Chef-Dency-V1.1-*-website
+          merge-multiple: true
+          path: /tmp/chef-v11-site
+      - name: Publish verified files to gh-pages branch
+        run: |
+          test -f /tmp/chef-v11-site/index.html
+          test -f /tmp/chef-v11-site/tirth-general.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch origin gh-pages
+            git switch -c gh-pages --track origin/gh-pages
+            git rm -r --ignore-unmatch .
+          else
+            git switch --orphan gh-pages
+          fi
+          cp -a /tmp/chef-v11-site/. .
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish validated TIRTH V1.1 website'
+            git push origin HEAD:gh-pages
+          fi
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
