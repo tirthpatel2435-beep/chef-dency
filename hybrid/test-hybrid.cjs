@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict');
+const H=require('./tirth-hybrid.js');
+(async()=>{
+ let sent=0, local=0, payload=null;
+ const fallback=async()=>({text:'stored fact',category:'general-knowledge'});
+ const fetcher=async(url,opts)=>{sent++;assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');payload=JSON.parse(opts.body);return {ok:true,json:async()=>({choices:[{message:{content:'generated'}}]})}};
+ assert.equal(H.status().mode,'network');
+ assert.equal((await H.answer('hi',{fallback,fetcher})).engine,'Offline knowledge');assert.equal(sent,0);
+ H.setNetwork('sk-or-v1-'+ 'x'.repeat(40),true);
+ assert.equal((await H.answer('hi',{fallback,fetcher})).engine,'Network AI');
+ assert.equal(payload.model,'openrouter/free');assert.equal(payload.provider.max_price.prompt,0);assert.equal(payload.provider.max_price.completion,0);assert.equal(payload.provider.max_price.request,0);assert.equal(payload.provider.zdr,true);
+ assert.equal((await H.answer('PIN: 1234',{fallback,fetcher})).engine,'Offline knowledge');assert.equal(sent,1);
+ H.setLocal(async()=>{local++;return 'local generated'});
+ H.setMode('local');assert.equal((await H.answer('hi',{fallback,fetcher})).engine,'Local AI');assert.equal(sent,1);
+ H.setMode('auto');assert.equal((await H.answer('hi',{fallback,fetcher,online:false})).engine,'Local AI');
+ H.setMode('network');assert.equal((await H.answer('hi',{fallback,fetcher:async()=>({ok:false,status:429})})).engine,'Local AI');
+ H.setLocal(null);assert.equal((await H.answer('hi',{fallback,fetcher:async()=>({ok:false,status:402})})).engine,'Offline knowledge');
+ H.clearNetwork();assert.equal(H.status().networkReady,false);
+ assert.throws(()=>H.setMode('paid'));
+ console.log('PASS: default network, free-only payload, explicit consent, credential filter, local/auto routing, quota/offline fallback. Provider and local model are mocked.');
+})().catch(e=>{console.error(e);process.exit(1)});
