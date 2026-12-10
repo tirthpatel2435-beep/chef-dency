@@ -15,7 +15,7 @@ jobs:
         with:
           ref: gh-pages
           persist-credentials: false
-      - name: Compare live site with premium release
+      - name: Compare live site with V2.8 full catalog release
         shell: bash
         run: |
           set -euo pipefail
