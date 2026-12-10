@@ -1,0 +1,47 @@
+name: Prepare Chef Dency Pages branch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prepare-pages-branch.yml', 'Chef_Dency_Source.zip', 'deployment/cloud-config.js']
+permissions:
+  contents: write
+concurrency:
+  group: chef-dency-pages-branch
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare validated static website
+        run: |
+          unzip -q Chef_Dency_Source.zip -d "$RUNNER_TEMP/chef-source"
+          cp deployment/cloud-config.js "$RUNNER_TEMP/chef-source/web/cloud-config.js"
+          cd "$RUNNER_TEMP/chef-source"
+          python3 scripts/validate.py
+          node scripts/test-core.cjs
+          sed -i 's/chef-dency-advanced-v1-20261210/chef-dency-advanced-v1-sync-20261210/' web/sw.js
+          rm -f web/data/chef_dency.sqlite web/data/chef_dency.sqlite.gz
+          touch web/.nojekyll
+      - name: Stage static site on gh-pages
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch origin gh-pages
+            git switch -c gh-pages --track origin/gh-pages
+            git rm -r --ignore-unmatch .
+          else
+            git switch --orphan gh-pages
+          fi
+          cp -a "$RUNNER_TEMP/chef-source/web/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Website branch is already current"
+          else
+            git commit -m 'Stage verified Chef Dency website'
+            git push origin HEAD:gh-pages
+          fi
+          echo 'Static website ready on gh-pages; Pages settings must select Deploy from a branch, gh-pages, / (root).' >> "$GITHUB_STEP_SUMMARY"
