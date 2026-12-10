@@ -1,0 +1,11 @@
+{
+  "recipes": 5802,
+  "approved_recipes": 34,
+  "qa_records": 64899,
+  "generated_variants": 5768,
+  "general_qa": 15,
+  "meal_combinations": 91,
+  "review_status": "draft variants; not individually kitchen tested or professionally reviewed",
+  "version": "1.0-dev",
+  "no_api_key": true
+}
