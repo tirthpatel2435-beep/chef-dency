@@ -1,0 +1,37 @@
+name: TIRTH V2 offline inference prototype
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tirth-v2-prototype.yml','deployment/tirth-v2/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tirth-v2-prototype
+  cancel-in-progress: true
+jobs:
+  local-inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate configuration and prompt framing
+        run: python deployment/tirth-v2/offline_chat.py --selftest
+      - name: Install CPU inference runtime
+        run: |
+          python -m pip install --prefer-binary --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.16
+      - name: Run balanced model with verified local weights
+        run: |
+          python deployment/tirth-v2/offline_chat.py --profile balanced --model "$RUNNER_TEMP/tirth-balanced.gguf" --download --smoke | tee tirth-smoke.jsonl
+          test "$(wc -l < tirth-smoke.jsonl)" -ge 3
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TIRTH-V2-inference-evidence
+          path: tirth-smoke.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
