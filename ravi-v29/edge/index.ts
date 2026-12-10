@@ -66,7 +66,7 @@ Deno.serve(async(req)=>{
   if(!stream){const v=await r.json(),answer=strip(String(v?.choices?.[0]?.message?.content||""));return answer?json(200,{text:answer}):json(502,{error:"No final answer returned"});}
   if(!r.body||!r.headers.get("content-type")?.includes("text/event-stream"))return json(502,{error:"Streaming not available"});
   // Convert provider SSE to a restricted text-only SSE protocol. Reasoning fields are never forwarded.
-  const reader=r.body.getReader(),decoder=new TextDecoder();let buffer="",carry="",thinking=false;
+  const streamReader=r.body.getReader(),decoder=new TextDecoder();let buffer="",carry="",thinking=false;
   function clean(chunk:string,final=false){
    carry+=chunk;let result="";
    while(carry){
@@ -79,8 +79,8 @@ Deno.serve(async(req)=>{
   const out=new ReadableStream({async start(c){
    const send=(obj:unknown)=>c.enqueue(enc.encode("data: "+JSON.stringify(obj)+"\n\n"));
    const line=(l:string)=>{if(!l.startsWith("data:"))return;const s=l.slice(5).trim();if(!s||s==="[DONE]")return;try{const d=JSON.parse(s)?.choices?.[0]?.delta?.content;if(typeof d==="string"){const t=clean(d);if(t)send({text:t})}}catch{}};
-   try{while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>2000000)throw Error("Stream too large");let lines=buffer.split("\n");buffer=lines.pop()||"";for(const l of lines)line(l.trimEnd())}buffer+=decoder.decode();if(buffer)line(buffer.trimEnd());const tail=clean("",true);if(tail)send({text:tail});send({done:true})}catch{send({error:"Stream interrupted"})}finally{c.close();try{await reader.cancel()}catch{}}
-  },cancel(){reader.cancel().catch(()=>{})}});
+   try{while(true){const {value,done}=await streamReader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});if(buffer.length>2000000)throw Error("Stream too large");let lines=buffer.split("\n");buffer=lines.pop()||"";for(const l of lines)line(l.trimEnd())}buffer+=decoder.decode();if(buffer)line(buffer.trimEnd());const tail=clean("",true);if(tail)send({text:tail});send({done:true})}catch{send({error:"Stream interrupted"})}finally{c.close();try{await streamReader.cancel()}catch{}}
+  },cancel(){streamReader.cancel().catch(()=>{})}});
   return new Response(out,{status:200,headers:{...headers,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache"}});
  }catch{return json(503,{error:"NVIDIA relay temporarily unavailable"})}
 });
