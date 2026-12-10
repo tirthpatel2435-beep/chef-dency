@@ -101,6 +101,67 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Verify Pages configuration
+        uses: actions/configure-pages@v5
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify public website
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          test -n "$SITE"
+          curl --fail --location --retry 5 --retry-delay 5 "$SITE" -o /tmp/chef-index.html
+          grep -q 'Chef Dency' /tmp/chef-index.html
+          curl --fail --location --retry 3 "${SITE%/}/data/metadata.json"
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Chef-Dency-Android-development
+      - name: Verify downloaded APK
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r Chef_Dency_V1-dev.apk
+            adb shell pm path com.chefdency.app
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am start -W -n com.chefdency.app/.MainActivity
+            sleep 8
+            adb shell pidof com.chefdency.app
+            adb shell uiautomator dump /sdcard/chef-ui.xml
+            adb pull /sdcard/chef-ui.xml chef-ui.xml
+            python3 -c "import xml.etree.ElementTree as E; t=' '.join(n.attrib.get('text','')+' '+n.attrib.get('content-desc','') for n in E.parse('chef-ui.xml').iter('node')); print(t); assert 'Chef Dency' in t and ('આજે' in t or 'Lunch' in t or 'બપોર' in t), 'Offline menu not visible'"
+            adb shell am force-stop com.chefdency.app
+            adb shell am start -W -n com.chefdency.app/.MainActivity
+            sleep 5
+            adb shell pidof com.chefdency.app
+            adb exec-out screencap -p > chef-emulator.png
+            adb logcat -d -s AndroidRuntime:E > chef-runtime.log
+            if grep -q 'FATAL EXCEPTION' chef-runtime.log; then cat chef-runtime.log; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chef-Dency-emulator-evidence
+          path: |
+            chef-ui.xml
+            chef-emulator.png
+            chef-runtime.log
+          if-no-files-found: warn
+          retention-days: 7
