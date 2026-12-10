@@ -1,0 +1,37 @@
+name: Verify live Chef Dency V2.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-live-v23.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          persist-credentials: false
+      - name: Compare live site with premium release
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://tirthpatel2435-beep.github.io/chef-dency"
+          for attempt in $(seq 1 12); do
+            if curl -fsSL --max-time 10 -H 'Cache-Control: no-cache' "$base/?release=23&check=$attempt" -o /tmp/live-index.html &&
+               grep -Fq 'app.js?v=23' /tmp/live-index.html &&
+               curl -fsSL --max-time 10 -H 'Cache-Control: no-cache' "$base/app.js?v=23" -o /tmp/live-app.js &&
+               cmp -s app.js /tmp/live-app.js &&
+               curl -fsSL --max-time 10 "$base/tirth-companion.js?v=23" -o /tmp/live-companion.js &&
+               cmp -s tirth-companion.js /tmp/live-companion.js; then
+              echo "PASS: Live V2.3 index, premium chat script and companion script match published release"
+              exit 0
+            fi
+            echo "Live release not confirmed (attempt $attempt)"
+            sleep 5
+          done
+          echo "::error::Live V2.3 source could not be verified"
+          exit 1
