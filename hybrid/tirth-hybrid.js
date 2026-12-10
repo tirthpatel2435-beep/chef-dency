@@ -25,10 +25,11 @@ async function network(q,fact,fetcher=fetch){
 }
 async function answer(q,{fact='',fallback,fetcher=fetch,online=typeof navigator==='undefined'||navigator.onLine!==false}={}){
  if(typeof fallback!=='function')throw Error('Fallback required');
+ if(mode==='auto'&&local){try{return safeReply(await local(q,fact),'Local AI')}catch{}}
  if((mode==='network'||mode==='auto')&&online&&key&&consent&&!privateQuestion(q)){
   try{return await network(q,fact,fetcher)}catch{}
  }
- if((mode==='local'||mode==='auto'||mode==='network')&&local){
+ if((mode==='local'||mode==='network')&&local){
   try{return safeReply(await local(q,fact),'Local AI')}catch{}
  }
  const r=await fallback();return {...r,engine:'Offline knowledge'};
