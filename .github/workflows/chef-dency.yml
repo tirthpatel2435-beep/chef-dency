@@ -34,7 +34,9 @@ jobs:
           python3 scripts/validate.py
           node scripts/test-core.cjs
           for f in web/*.js; do node --check "$f"; done
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
       - name: Prepare Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build installable development APK
@@ -53,6 +55,19 @@ jobs:
             Chef_Dency_V1-dev.apk
             SHA256SUMS.txt
           retention-days: 7
+  website:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and validate website
+        run: |
+          unzip -q Chef_Dency_Source.zip -d source
+          cd source
+          python3 scripts/validate.py
+          node scripts/test-core.cjs
+          for f in web/*.js; do node --check "$f"; done
       - name: Stage website
         run: |
           cp -r source/web site
@@ -62,7 +77,7 @@ jobs:
         with:
           path: site
   deploy:
-    needs: build
+    needs: website
     runs-on: ubuntu-latest
     permissions:
       pages: write
