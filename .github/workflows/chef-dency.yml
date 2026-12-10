@@ -1,0 +1,75 @@
+name: Chef Dency build and publish
+on:
+  push:
+    branches: [main]
+    paths: ['Chef_Dency_Source.zip', '.github/workflows/chef-dency.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chef-dency
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        run: |
+          test -f Chef_Dency_Source.zip || { echo 'Upload the source ZIP to repository root first'; exit 1; }
+          unzip -q Chef_Dency_Source.zip -d source
+          test -f source/web/index.html
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate source and data
+        run: |
+          cd source
+          python3 scripts/validate.py
+          node scripts/test-core.cjs
+          for f in web/*.js; do node --check "$f"; done
+      - name: Prepare Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build installable development APK
+        run: |
+          cd source/android
+          gradle --no-daemon assembleDebug
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs source/android/app/build/outputs/apk/debug/app-debug.apk
+          cp source/android/app/build/outputs/apk/debug/app-debug.apk Chef_Dency_V1-dev.apk
+          sha256sum Chef_Dency_V1-dev.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chef-Dency-Android-development
+          path: |
+            Chef_Dency_V1-dev.apk
+            SHA256SUMS.txt
+          retention-days: 7
+      - name: Stage website
+        run: |
+          cp -r source/web site
+          rm -f site/data/chef_dency.sqlite site/data/chef_dency.sqlite.gz
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
